@@ -291,5 +291,3 @@ The University of Tokyo).
 
 For questions and reproducible issue reports, use the
 [FLPQ GitHub issue tracker](https://github.com/mfukudaQED/FLPQ/issues).
-The previous README included a personal email address; it is
-deliberately not reproduced in this release.
