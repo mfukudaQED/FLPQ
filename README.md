@@ -17,7 +17,7 @@ The candidate adds optional high-order PAO spline evaluation (including M8-L), a
 
 ![H atom kinetic energy density and largest stress eigenvalue](examples/atomic/figures/H_NM_fields.png)
 
-The signed 512 x 512 reference fields are from a previously completed OpenMX SCF and separate M8-L isolated-atom evaluator (not a new integrated FLPQ run). See the atomic example for Na, physical definitions, units, plotting recipe and source input. The candidate passed C syntax checks, existing selector tests and an HDF5=0 linked development build (Intel MPI/ICC, -O0). An optimized Intel MPI/ICC/MKL build with HDF5=1 also linked successfully; all shared libraries resolved. Integrated MPI numerical regression remains pending.
+The signed 512 x 512 reference fields are from a previously completed OpenMX SCF and separate M8-L isolated-atom evaluator (not a new integrated FLPQ run). See the atomic example for Na, physical definitions, units, plotting recipe and source input. The candidate passed C syntax checks, existing selector tests and an HDF5=0 linked development build (Intel MPI/ICC, -O0). An optimized Intel MPI/ICC/MKL build with HDF5=1 also linked successfully; all shared libraries resolved. A four-rank fixed-DM hydrogen test (32³ volume and 32² direct plane) completed successfully; the four common fields agreed at all 1,024 matching points to DAT precision. HDF5/DAT and kinetic decomposition agreement are summarized in [Validation](docs/VALIDATION_V030.md).
 
 FLPQ calculates local physical quantities from density matrices obtained by
 density-functional theory (DFT) calculations using

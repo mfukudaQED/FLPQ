@@ -54,7 +54,7 @@ mpiexec -n 4 /path/to/openmx atom.dat -nt 1 > scf.log
 mpiexec -n 4 "$FLPQ_ROOT/source/flpq" flpq.inp > flpq.log
 ```
 
-For Na, use Na.dat, Na.flpq.inp, Na9.0.pao, Na_PBE19.vps and s3p2d1. The example helper preserves the original continuous polynomial and anchors it to the resampled PAO used in SCF, using the archived method. Do not fit the resampled PAO twice. Integrated MPI reproduction is still pending.
+For Na, use Na.dat, Na.flpq.inp, Na9.0.pao, Na_PBE19.vps and s3p2d1. The example helper preserves the original continuous polynomial and anchors it to the resampled PAO used in SCF, using the archived method. Do not fit the resampled PAO twice. The H fixed-DM integrated test succeeded on a smaller 32² direct plane; the 512² example and new Na SCF workflow were not rerun.
 
 For fixed-DM analysis of an SCF using original PAOs, skip resampling and use flpq-pao-m8l.py directly with the original PAOs and species.
 
@@ -78,6 +78,10 @@ python3 "$FLPQ_ROOT/examples/atomic/plot_atomic_fields.py" ./LPQ \
   --format flpq-dat --element H --plane xy --output H_flpq_fields.png
 ```
 
-This reads header.cube and the two DAT files. The first three stress_diag values after coordinates are eigenvalues, so the maximum is taken without relying on eigenvalue ordering. The helper supports a single atom, a square axis-aligned direct plane with equal centered coordinate axes, and no interpolation. The parser and plotting were checked on a synthetic format-only fixture; the new FLPQ calculation is not yet run.
+This reads header.cube and the two DAT files. The first three stress_diag values after coordinates are eigenvalues, so the maximum is taken without relying on eigenvalue ordering. The helper supports a single atom, a square axis-aligned direct plane with equal centered coordinate axes, and no interpolation. The parser and plotting were checked on a synthetic format-only fixture and successfully applied to the actual H fixed-DM direct-plane output.
+
+![Actual FLPQ 32 x 32 H direct plane](figures/H_NM_FLPQ_32.png)
+
+This figure uses the integrated FLPQ optimized HDF5-enabled executable (although Plane writes DAT), 4 MPI ranks, existing H DM, M8-L/Cartesian, and a 20 bohr square. The grid spacing is 0.625 bohr; coarse pixels are intentional. The archived 512² references above use a different evaluator and sampling range. This is not a grid-convergence test. See [Validation](../../docs/VALIDATION_V030.md).
 
 Plotting options: positional INPUT (atomic HDF5 or LPQ directory), --format atomic-hdf5/flpq-dat (default atomic-hdf5), required --element, --plane xy/yz/zx (default xy), --subtitle (automatic format-specific default), required --output (.png/.svg), -h/--help. Matching-spline example options: --resampler-root, --original, --resampled, --basis, --output-dir (all required), --species (0), --margin (0.10), --intervals (120), --smooth (1e-14), -h/--help. Use exactly the same reconstruction parameters as the resampling run.
