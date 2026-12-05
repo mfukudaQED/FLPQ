@@ -1,0 +1,15 @@
+Grid.Mode Plane
+Plane.Method Normal
+Plane.Unit Fractional
+Plane.Center 0.5 0.5 0.5
+Plane.Normal 0 0 1
+Plane.Size.Unit AU
+Plane.Size 12 12
+Plane.Rotation 0
+Dens_Ngrid 512 512 1
+save_memory_3d off
+PAO.Radial.Method Spline
+PAO.Angular.Method Cartesian
+PAO.Spline.Directory ./PAO_Spline
+Output.Format legacy
+Output.Quantities electron_density,kinetic_energy_density,stress,stress_diag

@@ -540,6 +540,75 @@ void Set_Grid()
 
 
 
+/* Enumerate physical images, not translations of the sampling rectangle.
+ * The existing orbital evaluator uses x = grid + atv[R] - atom. */
+static int Plane_Atom_Grids(int atom, int *grids, int *cells)
+{
+  int k,j,l[4],lo[4],hi[4],R,u,v,first[4],last[4],count=0;
+  double a[4],dual[4],vol,radius,center,span1,span2,margin;
+  double rcut=Spe_Atom_Cut1[WhatSpecies[atom]],d[4],x[4],r2;
+
+  Cross_Product(tv_ori[2],tv_ori[3],a);
+  vol=Dot_Product(tv_ori[1],a);
+  if (!isfinite(vol) || vol==0.0) {
+    fprintf(stderr,"Grid.Mode Plane: invalid physical lattice\n");
+    MPI_Abort(mpi_comm_level1,EXIT_FAILURE);
+  }
+  for (j=1;j<=3;j++) d[j]=Gxyz[atom][j]-Grid_Origin[j];
+  for (k=1;k<=3;k++){
+    Cross_Product(tv_ori[k%3+1],tv_ori[(k+1)%3+1],dual);
+    for (j=1;j<=3;j++) dual[j]/=vol;
+    center=Dot_Product(d,dual);
+    span1=(Ngrid1-1)*Dot_Product(gtv[1],dual);
+    span2=(Ngrid2-1)*Dot_Product(gtv[2],dual);
+    radius=rcut*sqrt(Dot_Product(dual,dual));
+    margin=1.0e-9;
+    double lower=ceil(center-fmax(0.0,span1)-fmax(0.0,span2)-radius-margin);
+    double upper=floor(center-fmin(0.0,span1)-fmin(0.0,span2)+radius+margin);
+    if (lower>upper) return 0;
+    if (!isfinite(lower) || !isfinite(upper) ||
+        lower < -CpyCell || upper > CpyCell) {
+      fprintf(stderr,"Grid.Mode Plane: atom %d may require images outside saved CpyCell; move or reduce plane\n",atom);
+      MPI_Abort(mpi_comm_level1,EXIT_FAILURE);
+    }
+    lo[k]=(int)lower; hi[k]=(int)upper;
+  }
+  for (l[1]=lo[1];l[1]<=hi[1];l[1]++)
+    for (l[2]=lo[2];l[2]<=hi[2];l[2]++)
+      for (l[3]=lo[3];l[3]<=hi[3];l[3]++){
+        R=ratv[l[1]+CpyCell][l[2]+CpyCell][l[3]+CpyCell];
+        for (j=1;j<=3;j++) x[j]=d[j]-atv[R][j];
+        for (k=1;k<=3;k++){
+          center=Dot_Product(x,rgtv[k])/(2.0*PI);
+          radius=rcut*sqrt(Dot_Product(rgtv[k],rgtv[k]))/(2.0*PI);
+          double lower=ceil(center-radius-1.0e-9);
+          double upper=floor(center+radius+1.0e-9);
+          int limit=(k==1?Ngrid1:(k==2?Ngrid2:1))-1;
+          if (lower>limit || upper<0.0 || lower>upper) break;
+          first[k]=(int)fmax(0.0,lower);
+          last[k]=(int)fmin((double)limit,upper);
+        }
+        if(k<=3) continue;
+        for(u=first[1];u<=last[1];u++)
+          for(v=first[2];v<=last[2];v++){
+            r2=0.0;
+            for(j=1;j<=3;j++){
+              double delta=u*gtv[1][j]+v*gtv[2][j]-x[j];
+              r2+=delta*delta;
+            }
+            if(r2<=rcut*rcut){
+              if(count>=2147483646){
+                fprintf(stderr,"Grid.Mode Plane: too many atom-grid pairs\n");
+                MPI_Abort(mpi_comm_level1,EXIT_FAILURE);
+              }
+              ++count;
+              if(grids){ grids[count]=u*Ngrid2+v; cells[count]=R; }
+            }
+          }
+      }
+  return count;
+}
+
 void UCell_Box(int MD_iter, int estimate_switch, int CpyCell)
 {
   static int firsttime=1;
@@ -940,6 +1009,26 @@ void UCell_Box(int MD_iter, int estimate_switch, int CpyCell)
    3) determine whether overlap exists or not
   ****************************************************/
 
+  if (flag_grid_plane){
+    for (Mc_AN=1; Mc_AN<=Matomnum; Mc_AN++){
+      Gc_AN=M2G[Mc_AN];
+      Nct=Plane_Atom_Grids(Gc_AN,NULL,NULL);
+      GridN_Atom[Gc_AN]=Nct;
+      Tmp_GridListAtom[Mc_AN]=malloc(sizeof(int)*(size_t)(Nct+1));
+      Tmp_CellListAtom[Mc_AN]=malloc(sizeof(int)*(size_t)(Nct+1));
+      MGridListAtom[Mc_AN]=malloc(sizeof(int)*(size_t)(Nct+1));
+      if (!Tmp_GridListAtom[Mc_AN] || !Tmp_CellListAtom[Mc_AN] || !MGridListAtom[Mc_AN])
+        MPI_Abort(mpi_comm_level1,EXIT_FAILURE);
+      if (Nct>0){
+        Plane_Atom_Grids(Gc_AN,Tmp_GridListAtom[Mc_AN],Tmp_CellListAtom[Mc_AN]);
+        qsort_int((long)Nct,Tmp_GridListAtom[Mc_AN],Tmp_CellListAtom[Mc_AN]);
+        for(Nc=0;Nc<Nct;Nc++){
+          Tmp_GridListAtom[Mc_AN][Nc]=Tmp_GridListAtom[Mc_AN][Nc+1];
+          Tmp_CellListAtom[Mc_AN][Nc]=Tmp_CellListAtom[Mc_AN][Nc+1];
+        }
+      }
+    }
+  } else {
   /* for allocation of arrays */
 
   for (Mc_AN=1; Mc_AN<=Matomnum; Mc_AN++){
@@ -1111,6 +1200,7 @@ void UCell_Box(int MD_iter, int estimate_switch, int CpyCell)
 
   free(TempCell);
   free(TempGrid);
+  } /* legacy volume grid */
 
   /* calculate size_GridListAtom */
 
@@ -1336,7 +1426,7 @@ void UCell_Box(int MD_iter, int estimate_switch, int CpyCell)
 		lll2 = l2 + ll2;
 		lll3 = l3 + ll3;
 
-		if (Tmp_GridListAtom[Mc_AN][0]<=GNh) {
+		if ((!flag_grid_plane || GridN_Atom[Gc_AN]>0) && Tmp_GridListAtom[Mc_AN][0]<=GNh) {
 
 		  /* find the initial Nc */
 
@@ -1543,6 +1633,10 @@ void UCell_Box(int MD_iter, int estimate_switch, int CpyCell)
 	  GNc = Tmp_GridListAtom[Mc_AN][Nc];
           GRc = Tmp_CellListAtom[Mc_AN][Nc];
 
+          if (flag_grid_plane){
+            MGridListAtom[Mc_AN][Nc]=GNc;
+            continue;
+          }
 	  GN2N(GNc,N3);
 
 	  n1 = N3[1] + Ngrid1*atv_ijk[GRc][1] - Min_Grid_Index[1];  
@@ -1627,7 +1721,12 @@ void Construct_MPI_Data_Structure_Grid()
     cutoff radii of basis functions. 
   ******************************************************/
  
-  for (k=1; k<=3; k++){
+  if (flag_grid_plane){
+    Min_Grid_Index[1]=Min_Grid_Index[2]=Min_Grid_Index[3]=0;
+    Max_Grid_Index[1]=Ngrid1-1;
+    Max_Grid_Index[2]=Ngrid2-1;
+    Max_Grid_Index[3]=0;
+  } else for (k=1; k<=3; k++){
 
     if      (k==1){ i = 2; j = 3; }
     else if (k==2){ i = 3; j = 1; }

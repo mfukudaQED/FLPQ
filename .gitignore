@@ -36,3 +36,13 @@ slurm-*
 *~
 core
 core.*
+
+# PAO/VPS and spline preparation products
+*.pao
+*.vps
+*.spline
+*.fit.json
+resample.json
+DATA/
+PAO_Spline/
+*_rst/

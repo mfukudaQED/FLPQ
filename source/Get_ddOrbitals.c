@@ -14,9 +14,11 @@
 #include <stdlib.h>
 #include <math.h>
 #include "flpq.h"
+#include "PAO_Eval.h"
 
 void Get_ddOrbitals(int wan, double x, double y, double z, double **ddChi)
 {
+  if(PAO_Angular_Method){PAO_Cartesian(wan,0,x,y,z,ddChi);return;}
   static int firsttime=1;
   int i,i1,i2,i3,i4,j,l,l1;
   int po,L0,Mul0,M0;
@@ -124,7 +126,7 @@ void Get_ddOrbitals(int wan, double x, double y, double z, double **ddChi)
   /* start calc. */
 
   Rmin = 10e-14;
-  R_mergin = 0.1;
+  R_mergin = PAO_Radial_Margin;
 
   xyz2spherical(x,y,z,0.0,0.0,0.0,S_coordinate);
   R = S_coordinate[0];
@@ -147,7 +149,16 @@ void Get_ddOrbitals(int wan, double x, double y, double z, double **ddChi)
 
   //R_cut = exp(log(R) + R_mergin);
   //if (Spe_PAO_RV[wan][Spe_Num_Mesh_PAO[wan]-1]<(R)){
-  if (exp(log(Spe_Atom_Cut1[wan])-R_mergin)<R){
+  if(PAO_Radial_Method){
+    if(R>=Spe_Atom_Cut1[wan]) po=1;
+    else for(L0=0;L0<=Spe_MaxL_Basis[wan];L0++)
+      for(Mul0=0;Mul0<Spe_Num_Basis[wan][L0];Mul0++){
+        double jet[3]; PAO_Radial_Spline(wan,L0,Mul0,R,jet);
+        RF[L0][Mul0]=jet[0]; dRF[L0][Mul0]=jet[1]; ddRF[L0][Mul0]=jet[2];
+        lapRF[L0][Mul0]=jet[2]+2*jet[1]/R-L0*(L0+1)*jet[0]/(R*R);
+      }
+  }
+  else if (exp(log(Spe_Atom_Cut1[wan])-R_mergin)<R){
 
     for (L0=0; L0<=Spe_MaxL_Basis[wan]; L0++){
       for (Mul0=0; Mul0<Spe_Num_Basis[wan][L0]; Mul0++){
@@ -260,6 +271,8 @@ void Get_ddOrbitals(int wan, double x, double y, double z, double **ddChi)
     }
     while((mp_max-mp_min)!=1);
     m = mp_max;
+    if(m<2)m=2;
+    if(m>Spe_Num_Mesh_PAO[wan]-2)m=Spe_Num_Mesh_PAO[wan]-2;
     //printf("m= %d \n",m);
     //exit(0);
 

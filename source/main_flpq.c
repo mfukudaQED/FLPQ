@@ -19,6 +19,7 @@
 #include "mpi.h"
 #include <omp.h>
 #include "flpq.h"
+#include "PAO_Eval.h"
 
 int main(int argc, char *argv[]) 
 { 
@@ -81,6 +82,7 @@ int main(int argc, char *argv[])
   }
 
   read_input_openmx_lpq();
+  PAO_Init();
 
   //MPI_Barrier(MPI_COMM_WORLD);
   if (myid==Host_ID){  
@@ -271,6 +273,7 @@ int main(int argc, char *argv[])
   }
 #endif
 
+  PAO_Free();
   Free_Arrays();
 
 #ifdef DEBUG

@@ -1,5 +1,24 @@
 # FLPQ
 
+## v0.3.0 release candidate — PAO and direct plane evaluation
+
+The candidate adds optional high-order PAO spline evaluation (including M8-L), analytical Cartesian angular derivatives, explicit legacy cutoff-margin control, direct 2D plane evaluation with physical periodic images, and experimental PAO-pair kinetic-energy decomposition. The v0.2.1 output-quantity presets, default Legacy/Spherical volume behavior, and existing HDF5/DAT/Cube paths are retained. Plane mode currently writes legacy DAT only. The new evaluator supports s-f orbitals.
+
+### Complete usage and AI skill
+
+- [FLPQ SKILL — all input keywords, output names, CLI options and workflows](skills/flpq/SKILL.md)
+- [M8-L direct PAO evaluation](docs/PAO_M8L_USER_GUIDE.ja.md)
+- [Plane mode: four geometry specifications](docs/PLANE_DIRECT_GUIDE.ja.md)
+- [Experimental kinetic-energy decomposition](docs/PAO_KINETIC_DECOMPOSITION.ja.md)
+- [Atomic examples with H and Na kinetic-energy density and stress figures](examples/atomic/README.md)
+- OpenMX-PAO-Resampler is the separate companion source package (local release candidate; public URL pending).
+
+### Atomic example: H (saved reference data)
+
+![H atom kinetic energy density and largest stress eigenvalue](examples/atomic/figures/H_NM_fields.png)
+
+The signed 512 x 512 reference fields are from a previously completed OpenMX SCF and separate M8-L isolated-atom evaluator (not a new integrated FLPQ run). See the atomic example for Na, physical definitions, units, plotting recipe and source input. The candidate passed C syntax checks, existing selector tests and an HDF5=0 linked development build (Intel MPI/ICC, -O0). HDF5-enabled linking, optimized build and integrated MPI regression remain to be verified.
+
 FLPQ calculates local physical quantities from density matrices obtained by
 density-functional theory (DFT) calculations using
 [OpenMX](https://www.openmx-square.org/). It produces scalar, vector, and

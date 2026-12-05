@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.3.0 — release candidate (2026-12-05)
+
+- Optional M8-L/direct spline and Cartesian PAO derivative evaluation; legacy defaults retained.
+- Direct Plane grid with Vectors, ThreePoints, Normal and Miller geometry; legacy DAT only.
+- Experimental nonmagnetic single-species PAO-pair and radial-orbital kinetic-energy decomposition.
+- PAO evaluation bug fixes and retention of v0.2.1 output quantity presets.
+- Complete input/CLI skill and H/Na archived-field examples with reproducible inputs and plotting tools.
+- C syntax checks, selector tests and HDF5=0 linked development build passed. Independent H resampling and matching-spline preparation passed. HDF5-enabled linking, optimized build and integrated MPI regression remain pending.
+
 ## v0.2.1 — 2026-10-24
 
 This maintenance release adds named presets for selecting local physical

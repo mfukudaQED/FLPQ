@@ -63,6 +63,9 @@ int flag_DMkmu,flag_DMmu;
 int flag_DMk;
 int flag_DMmu_range;
 int flag_grid_vec;
+int flag_grid_plane; /* finite sampling plane, physical lattice images */
+int plane_method,plane_unit,plane_origin_unit,plane_vectors_unit,plane_size_unit;
+double plane_points[3][3],plane_center[3],plane_normal[3],plane_size[2],plane_rotation;
 int flag_save_memory_3d;
 int loop_Ngrid1, N_loop_Ngrid1;
 int Num_DM_orb,Num_DM_k,Num_DM_k_orb,Num_DM_spin;
@@ -962,6 +965,9 @@ double Set_dd2Density_Grid_i(double *****CDM);
 void out_LPQ();
 /* Optional output of full/symmetric/antisymmetric stress tensors. */
 extern int FLPQ_Output_Stress_Decomposition;
+extern int FLPQ_Output_Kinetic_Decomposition;
+extern int FLPQ_Kinetic_Count; /* Four groups, radial channels, absolute pair sum. */
+extern double *FLPQ_Kinetic_Data; /* Point-major partition B. */
 extern int FLPQ_Output_Format; /* 0=legacy; 1=hdf5; 2=both */
 extern char FLPQ_Output_Quantities[1024];
 extern int FLPQ_HDF5_Precision; /* 32 or 64 */

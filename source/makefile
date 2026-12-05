@@ -43,6 +43,7 @@ OBJS    = main_flpq.o \
           Set_Grid.o\
           Get_Cnt_ddOrbitals.o\
           Get_ddOrbitals.o\
+          PAO_Eval.o\
           Set_ddOrbitals_Grid_fuku.o\
           Set_Density_Grid_fuku.o\
           Set_dDensity_Grid_fuku.o\
@@ -178,3 +179,7 @@ FLPQ_HDF5.o: FLPQ_HDF5.c FLPQ_HDF5.h Local_physical_quantities.h flpq.h
 
 FLPQ_HDF5_stub.o: FLPQ_HDF5_stub.c FLPQ_HDF5.h flpq.h
 	$(CC) -c FLPQ_HDF5_stub.c
+
+PAO_Eval.o: PAO_Eval.c PAO_Eval.h flpq.h
+	$(CC) -c PAO_Eval.c
+Input_std.o main_flpq.o Get_ddOrbitals.o Get_Cnt_ddOrbitals.o: PAO_Eval.h

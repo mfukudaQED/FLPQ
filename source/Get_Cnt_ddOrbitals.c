@@ -14,9 +14,11 @@
 #include <stdlib.h>
 #include <math.h>
 #include "flpq.h"
+#include "PAO_Eval.h"
 
 void Get_Cnt_ddOrbitals(int Mc_AN, double x, double y, double z, double **ddChi)
 {
+  if(PAO_Radial_Method || PAO_Angular_Method || PAO_Margin_Explicit){PAO_Contract_New(Mc_AN,x,y,z,ddChi);return;}
   static int firsttime=1;
   int Gc_AN,i,j,L0,Mul0,M0,i1,al,wan,p;
   int mp_min,mp_max,m,po;
@@ -119,7 +121,7 @@ void Get_Cnt_ddOrbitals(int Mc_AN, double x, double y, double z, double **ddChi)
 
   /* start calc. */
 
-  Gc_AN = M2G[Mc_AN];
+  Gc_AN = F_M2G[Mc_AN];
   //Rmin = 10e-12;
   Rmin = 10e-14;
   wan = WhatSpecies[Gc_AN];
@@ -183,6 +185,8 @@ void Get_Cnt_ddOrbitals(int Mc_AN, double x, double y, double z, double **ddChi)
     }
     while((mp_max-mp_min)!=1);
     m = mp_max;
+    if(m<2)m=2;
+    if(m>Spe_Num_Mesh_PAO[wan]-2)m=Spe_Num_Mesh_PAO[wan]-2;
 
     h1 = Spe_PAO_RV[wan][m-1] - Spe_PAO_RV[wan][m-2];
     h2 = Spe_PAO_RV[wan][m]   - Spe_PAO_RV[wan][m-1];
@@ -511,6 +515,10 @@ void Get_Cnt_ddOrbitals(int Mc_AN, double x, double y, double z, double **ddChi)
     }
   }
 
+  if(po==1){
+    for(i=0;i<11;i++)for(j=0;j<Spe_Total_CNO[wan];j++)ddChi[i][j]=0.0;
+    goto cnt_cleanup;
+  }
   /* Contracted Chi */
   al = -1;
   for (L0=0; L0<=Spe_MaxL_Basis[wan]; L0++){
@@ -521,6 +529,7 @@ void Get_Cnt_ddOrbitals(int Mc_AN, double x, double y, double z, double **ddChi)
         tmp0 = 0.0;
         tmp1 = 0.0;
         tmp2 = 0.0;
+        tmp3 = 0.0;
         for (p=0; p<Spe_Specified_Num[wan][al]; p++){
           tmp0 = tmp0 + CntCoes[Mc_AN][al][p]*RF[L0][p];
           tmp1 = tmp1 + CntCoes[Mc_AN][al][p]*dRF[L0][p];
@@ -563,16 +572,17 @@ void Get_Cnt_ddOrbitals(int Mc_AN, double x, double y, double z, double **ddChi)
         ddChi[2][al] = dRy*dChiR + dQy*dChiQ + dPy*dChiP;
         ddChi[3][al] = dRz*dChiR + dQz*dChiQ + dPz*dChiP;
         ddChi[4][al] = tmp3*AF[L0][M0];
-        ddChi[5][i1] = ddRFxx*AF[L0][M0] + 2.0*dRFx*dAFx + tmp0*ddAFxx; /* d2/dx2 */
-        ddChi[6][i1] = ddRFyy*AF[L0][M0] + 2.0*dRFy*dAFy + tmp0*ddAFyy; /* d2/dy2 */
-        ddChi[7][i1] = ddRFzz*AF[L0][M0] + 2.0*dRFz*dAFz + tmp0*ddAFzz; /* d2/dz2 */
-        ddChi[8][i1] = ddRFxy*AF[L0][M0] + dRFy*dAFx + dRFx*dAFy + tmp0*ddAFxy; /* d2/dxdy */
-        ddChi[9][i1] = ddRFyz*AF[L0][M0] + dRFz*dAFy + dRFy*dAFz + tmp0*ddAFyz; /* d2/dydz */
-        ddChi[10][i1]= ddRFzx*AF[L0][M0] + dRFx*dAFz + dRFz*dAFx + tmp0*ddAFzx; /* d2/dzdx */
+        ddChi[5][al] = ddRFxx*AF[L0][M0] + 2.0*dRFx*dAFx + tmp0*ddAFxx; /* d2/dx2 */
+        ddChi[6][al] = ddRFyy*AF[L0][M0] + 2.0*dRFy*dAFy + tmp0*ddAFyy; /* d2/dy2 */
+        ddChi[7][al] = ddRFzz*AF[L0][M0] + 2.0*dRFz*dAFz + tmp0*ddAFzz; /* d2/dz2 */
+        ddChi[8][al] = ddRFxy*AF[L0][M0] + dRFy*dAFx + dRFx*dAFy + tmp0*ddAFxy; /* d2/dxdy */
+        ddChi[9][al] = ddRFyz*AF[L0][M0] + dRFz*dAFy + dRFy*dAFz + tmp0*ddAFyz; /* d2/dydz */
+        ddChi[10][al]= ddRFzx*AF[L0][M0] + dRFx*dAFz + dRFz*dAFx + tmp0*ddAFzx; /* d2/dzdx */
       }
     }
   }
 
+cnt_cleanup:
   /****************************************************
    freeing of arrays:
 
@@ -592,6 +602,8 @@ void Get_Cnt_ddOrbitals(int Mc_AN, double x, double y, double z, double **ddChi)
     free(dRF[i]);
   }
   free(dRF);
+  for(i=0;i<=List_YOUSO[25];i++){free(ddRF[i]);free(lapRF[i]);}
+  free(ddRF);free(lapRF);
 
   for (i=0; i<(List_YOUSO[25]+1); i++){
     free(AF[i]);

@@ -15,6 +15,8 @@
 #include <stdlib.h>
 #include <time.h>
 #include <math.h>
+#include <string.h>
+#include <limits.h>
 #include "flpq.h"
 #include "mpi.h"
 #include <omp.h>
@@ -22,6 +24,35 @@
 #define  measure_time   0
 
 
+
+/* Optional nonmagnetic PAO-pair decomposition, in atomic units. */
+int FLPQ_Kinetic_Count = 0;
+double *FLPQ_Kinetic_Data = NULL;
+
+static void *kinetic_alloc(size_t n, size_t size)
+{
+  void *p = calloc(n ? n : 1, size);
+  if (!p) {
+    fprintf(stderr, "Kinetic decomposition allocation failed\n");
+    MPI_Abort(mpi_comm_level1, EXIT_FAILURE);
+  }
+  return p;
+}
+
+static void kinetic_pairs(double *dst, int same_cell, int same_atom,
+                          int n0, int n1, const int *orbital,
+                          double *phi, double **dd, double **dm, int nch)
+{
+  int i,j;
+  for (i=0;i<n0;i++) for (j=0;j<n1;j++) {
+    int group = !same_cell ? 3 : !same_atom ? 2 : i==j ? 0 : 1;
+    /* Match the Cartesian trace and nonmagnetic spin factor of the LPQ. */
+    double q = -dm[i][j]*phi[i]*(dd[1][j]+dd[2][j]+dd[3][j]);
+    dst[group] += q;
+    dst[4+orbital[j]] += q;
+    dst[nch-1] += fabs(q);
+  }
+}
 
 double Set_ddDensity_Grid(double *****CDM)
 {
@@ -89,6 +120,38 @@ double Set_ddDensity_Grid(double *****CDM)
        SpinP_Grid_size = SpinP_switch;
     }
   
+  int base_stride = (SpinP_Grid_size+1)*7;
+  int nch = 0, stride, *orbital = NULL;
+  double **diag_atom = NULL, **diag_threads = NULL;
+  if (FLPQ_Output_Kinetic_Decomposition) {
+    int l,m,j,idx=0,nrad=0;
+    if (SpinP_switch!=0 || Cnt_switch!=0 || SpeciesNum!=1 ||
+        Solver==4 || !flag_grid_plane || FLPQ_Output_Format!=0 ||
+        flag_save_memory_3d) {
+      if (myid==Host_ID)
+        fprintf(stderr,"Output.Kinetic.Decomposition requires single-species, nonmagnetic, uncontracted, non-transport Plane with legacy output\n");
+      MPI_Abort(mpi_comm_level1,EXIT_FAILURE);
+    }
+    orbital=kinetic_alloc(Spe_Total_CNO[0],sizeof(int));
+    for(l=0;l<=Spe_MaxL_Basis[0];l++)
+      for(m=0;m<Spe_Num_Basis[0][l];m++,nrad++)
+        for(j=0;j<2*l+1;j++) {
+          if(idx>=Spe_Total_CNO[0]) MPI_Abort(mpi_comm_level1,EXIT_FAILURE);
+          orbital[idx++]=nrad;
+        }
+    if(idx!=Spe_Total_CNO[0]) MPI_Abort(mpi_comm_level1,EXIT_FAILURE);
+    nch=5+nrad;
+    FLPQ_Kinetic_Count=nch;
+    diag_atom=kinetic_alloc((size_t)Matomnum+1,sizeof(double *));
+    for(Mc_AN=1;Mc_AN<=Matomnum;Mc_AN++)
+      diag_atom[Mc_AN]=kinetic_alloc(GridN_Atom[M2G[Mc_AN]],(size_t)nch*sizeof(double));
+    FLPQ_Kinetic_Data=kinetic_alloc(My_NumGridB_AB,(size_t)nch*sizeof(double));
+  }
+  stride=base_stride+nch;
+  if(nch) for(ID=0;ID<numprocs;ID++)
+    if(Num_Snd_Grid_A2B[ID]>INT_MAX/stride || Num_Rcv_Grid_A2B[ID]>INT_MAX/stride)
+      MPI_Abort(mpi_comm_level1,EXIT_FAILURE);
+
   /* allocation of arrays */
 
   size_Tmp_ddDen_Grid = 0;
@@ -115,15 +178,15 @@ double Set_ddDensity_Grid(double *****CDM)
   size_Den_Snd_Grid_A2B = 0; 
   Den_Snd_Grid_A2B = (double**)malloc(sizeof(double*)*numprocs);
   for (ID=0; ID<numprocs; ID++){
-    Den_Snd_Grid_A2B[ID] = (double*)malloc(sizeof(double)*Num_Snd_Grid_A2B[ID]*(SpinP_Grid_size+1)*7);
-    size_Den_Snd_Grid_A2B += Num_Snd_Grid_A2B[ID]*(SpinP_Grid_size+1)*7;
+    Den_Snd_Grid_A2B[ID] = nch ? kinetic_alloc(Num_Snd_Grid_A2B[ID],(size_t)stride*sizeof(double)) : (double*)malloc(sizeof(double)*Num_Snd_Grid_A2B[ID]*stride);
+    size_Den_Snd_Grid_A2B += Num_Snd_Grid_A2B[ID]*stride;
   }  
 
   size_Den_Rcv_Grid_A2B = 0;   
   Den_Rcv_Grid_A2B = (double**)malloc(sizeof(double*)*numprocs);
   for (ID=0; ID<numprocs; ID++){
-    Den_Rcv_Grid_A2B[ID] = (double*)malloc(sizeof(double)*Num_Rcv_Grid_A2B[ID]*(SpinP_Grid_size+1)*7);
-    size_Den_Rcv_Grid_A2B += Num_Rcv_Grid_A2B[ID]*(SpinP_Grid_size+1)*7;   
+    Den_Rcv_Grid_A2B[ID] = nch ? kinetic_alloc(Num_Rcv_Grid_A2B[ID],(size_t)stride*sizeof(double)) : (double*)malloc(sizeof(double)*Num_Rcv_Grid_A2B[ID]*stride);
+    size_Den_Rcv_Grid_A2B += Num_Rcv_Grid_A2B[ID]*stride;
   }
 
   /****************************************************
@@ -388,6 +451,7 @@ double Set_ddDensity_Grid(double *****CDM)
     gNthrds = omp_get_num_threads();
   }
 
+  if(nch) diag_threads=kinetic_alloc(gNthrds,sizeof(double *));
   double**** ai_tmpDG_all = (double****)malloc(sizeof(double***)*gNthrds);
 	
   /* ========================== AITUNE */ 
@@ -463,6 +527,11 @@ double Set_ddDensity_Grid(double *****CDM)
       }
     }
     ai_tmpDG_all[OMPID] = ai_tmpDGs;
+    double *diag_local = NULL;
+    if(nch) {
+      diag_local=kinetic_alloc(ai_MaxNc,(size_t)nch*sizeof(double));
+      diag_threads[OMPID]=diag_local;
+    }
     /* ==================================== AITUNE */
 
 
@@ -470,6 +539,7 @@ double Set_ddDensity_Grid(double *****CDM)
     for (Mc_AN=1; Mc_AN<=Matomnum; Mc_AN++){
 
       /* set data on Mc_AN */
+      if(nch) memset(diag_local,0,(size_t)GridN_Atom[M2G[Mc_AN]]*nch*sizeof(double));
 
       Gc_AN = M2G[Mc_AN];
       Cwan = WhatSpecies[Gc_AN];
@@ -603,7 +673,16 @@ double Set_ddDensity_Grid(double *****CDM)
 	  }
 	  
 
-	    /* Tmp_ddDen_Grid */
+	    if(nch) {
+      int same_cell = atv_ijk[Rnh][1]==0 && atv_ijk[Rnh][2]==0 && atv_ijk[Rnh][3]==0;
+      int same_atom = Gc_AN==Gh_AN;
+      kinetic_pairs(diag_local+(size_t)Nc_0*nch,same_cell,same_atom,NO0,NO1,orbital,orbs0_0,dorbs1_0,tmp_CDM[0],nch);
+      kinetic_pairs(diag_local+(size_t)Nc_1*nch,same_cell,same_atom,NO0,NO1,orbital,orbs0_1,dorbs1_1,tmp_CDM[0],nch);
+      kinetic_pairs(diag_local+(size_t)Nc_2*nch,same_cell,same_atom,NO0,NO1,orbital,orbs0_2,dorbs1_2,tmp_CDM[0],nch);
+      kinetic_pairs(diag_local+(size_t)Nc_3*nch,same_cell,same_atom,NO0,NO1,orbital,orbs0_3,dorbs1_3,tmp_CDM[0],nch);
+    }
+
+    /* Tmp_ddDen_Grid */
 
      for (k=0; k<7; k++){
 	    for (spin=0; spin<=SpinP_switch; spin++){
@@ -747,7 +826,11 @@ double Set_ddDensity_Grid(double *****CDM)
 	    }
 	  }
 
-	  for (spin=0; spin<=SpinP_switch; spin++){
+	  if(nch) {
+    int same_cell = atv_ijk[Rnh][1]==0 && atv_ijk[Rnh][2]==0 && atv_ijk[Rnh][3]==0;
+    kinetic_pairs(diag_local+(size_t)Nc*nch,same_cell,Gc_AN==Gh_AN,NO0,NO1,orbital,orbs0,dorbs1,tmp_CDM[0],nch);
+  }
+  for (spin=0; spin<=SpinP_switch; spin++){
  
 	    for (k=0; k<7; k++){
 	      sum = 0.0;
@@ -801,8 +884,22 @@ double Set_ddDensity_Grid(double *****CDM)
          }
 		}
 
+      if(nch) {
+        int point;
+#pragma omp for
+        for(point=0;point<GridN_Atom[Gc_AN];point++) {
+          int ch,th;
+          for(ch=0;ch<nch;ch++) {
+            size_t at=(size_t)point*nch+ch;
+            double value=0.0;
+            for(th=0;th<Nthrds;th++) value+=diag_threads[th][at];
+            diag_atom[Mc_AN][at]=value;
+          }
+        }
+      }
     } /* Mc_AN */
 
+    free(diag_local);
     /* freeing of arrays */ 
 
     free(orbs0);
@@ -861,6 +958,7 @@ double Set_ddDensity_Grid(double *****CDM)
   } /* #pragma omp parallel */
   
   free(ai_tmpDG_all);
+  free(diag_threads); free(orbital);
 
   /******************************************************
       MPI communication from the partitions A to B 
@@ -887,7 +985,7 @@ double Set_ddDensity_Grid(double *****CDM)
          int itmp;
          itmp = k*(SpinP_Grid_size+1);
          for (i=0; i<(SpinP_Grid_size+1); i++){
-            Den_Snd_Grid_A2B[ID][Num_Snd_Grid_A2B[ID]*(SpinP_Grid_size+1)*7+itmp+i] = Tmp_ddDen_Grid[k][i][Mc_AN][AN];
+            Den_Snd_Grid_A2B[ID][Num_Snd_Grid_A2B[ID]*stride+itmp+i] = Tmp_ddDen_Grid[k][i][Mc_AN][AN];
          } /* i SpinP */
       } /* k */
       /*
@@ -906,9 +1004,17 @@ double Set_ddDensity_Grid(double *****CDM)
       }
       */
 
-      Num_Snd_Grid_A2B[ID]++;
+      if(nch)
+         memcpy(Den_Snd_Grid_A2B[ID]+(size_t)Num_Snd_Grid_A2B[ID]*stride+base_stride,
+                diag_atom[Mc_AN]+(size_t)AN*nch,(size_t)nch*sizeof(double));
+       Num_Snd_Grid_A2B[ID]++;
     }
   }    
+
+  if(nch) {
+    for(Mc_AN=1;Mc_AN<=Matomnum;Mc_AN++) free(diag_atom[Mc_AN]);
+    free(diag_atom);
+  }
 
   /* MPI: A to B */  
 
@@ -927,13 +1033,13 @@ double Set_ddDensity_Grid(double *****CDM)
     IDR = (myid - ID + numprocs) % numprocs;
 
     if (Num_Snd_Grid_A2B[IDS]!=0){
-      MPI_Isend( &Den_Snd_Grid_A2B[IDS][0], Num_Snd_Grid_A2B[IDS]*(SpinP_Grid_size+1)*7, 
+      MPI_Isend( &Den_Snd_Grid_A2B[IDS][0], Num_Snd_Grid_A2B[IDS]*stride,
 	         MPI_DOUBLE, IDS, tag, mpi_comm_level1, &request_send[NN_S]);
       NN_S++;
     }
 
     if (Num_Rcv_Grid_A2B[IDR]!=0){
-      MPI_Irecv( &Den_Rcv_Grid_A2B[IDR][0], Num_Rcv_Grid_A2B[IDR]*(SpinP_Grid_size+1)*7, 
+      MPI_Irecv( &Den_Rcv_Grid_A2B[IDR][0], Num_Rcv_Grid_A2B[IDR]*stride,
   	         MPI_DOUBLE, IDR, tag, mpi_comm_level1, &request_recv[NN_R]);
       NN_R++;
     }
@@ -948,7 +1054,7 @@ double Set_ddDensity_Grid(double *****CDM)
   free(stat_recv);
 
   /* for myid */
-  for (i=0; i<Num_Rcv_Grid_A2B[myid]*(SpinP_Grid_size+1)*7; i++){
+  for (i=0; i<Num_Rcv_Grid_A2B[myid]*stride; i++){
     Den_Rcv_Grid_A2B[myid][i] = Den_Snd_Grid_A2B[myid][i];
   }
 
@@ -983,11 +1089,16 @@ double Set_ddDensity_Grid(double *****CDM)
             int itmp;
             itmp = k*(SpinP_Grid_size+1);
             for (i=0; i<(SpinP_Grid_size+1); i++){
-	            ddDensity_Grid_B[k][i][BN] += Den_Rcv_Grid_A2B[ID][LN*(SpinP_Grid_size+1)*7+itmp+i];
+	            ddDensity_Grid_B[k][i][BN] += Den_Rcv_Grid_A2B[ID][LN*stride+itmp+i];
             }
          }
 
-      } /* if (Solve!=4.....) */           
+        if(nch) {
+           int ch;
+           for(ch=0;ch<nch;ch++)
+             FLPQ_Kinetic_Data[(size_t)BN*nch+ch] += Den_Rcv_Grid_A2B[ID][(size_t)LN*stride+base_stride+ch];
+         }
+       } /* if (Solve!=4.....) */
 
     } /* AN */ 
   } /* ID */  

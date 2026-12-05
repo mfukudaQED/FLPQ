@@ -226,6 +226,24 @@ void out_LPQ2()
   MPI_Barrier(mpi_comm_level1);
   for(i=0;i<ntypes;i++) if(selected[i])
     calc_LPQ(item[i]->LPQNAME,item[i]->dimension,item[i]->index,myid);
+  if(FLPQ_Output_Kinetic_Decomposition) {
+    const char *names[]={".kinetic_dm_self",".kinetic_dm_intra_atom",
+                         ".kinetic_dm_intra_cell",".kinetic_dm_inter_cell"};
+    int l,m,ch=4;
+    char name[50];
+    for(i=0;i<4;i++) calc_LPQ(names[i],0,-1-i,myid);
+    for(l=0;l<=Spe_MaxL_Basis[0];l++)
+      for(m=0;m<Spe_Num_Basis[0][l];m++,ch++) {
+        snprintf(name,sizeof(name),".kinetic_orb_l%d_n%d",l,m+1);
+        calc_LPQ(name,0,-1-ch,myid);
+      }
+    calc_LPQ(".kinetic_abs_pair_sum",0,-1-ch,myid);
+    calc_LPQ(".kinetic_eta_group",0,-2-ch,myid);
+    calc_LPQ(".kinetic_eta_pair",0,-3-ch,myid);
+    free(FLPQ_Kinetic_Data);
+    FLPQ_Kinetic_Data=NULL;
+    FLPQ_Kinetic_Count=0;
+  }
 
 }
 
@@ -474,7 +492,20 @@ static void Print_LPQ_3D(FILE *fp, char fext[], int norder, int numLPQ)
     fprintf(fp,"%14.4E %14.4E %14.4E", x,y,z);
 
     /* calculate values of local physical quantity */
-    if (norder==0) scalar_density(numLPQ, fp, BN_AB, 0);
+    if (norder==0 && numLPQ<0) {
+      int ch=-1-numLPQ, k, nch=FLPQ_Kinetic_Count;
+      const double *v=FLPQ_Kinetic_Data+(size_t)BN_AB*nch;
+      double value;
+      if(ch<nch) value=v[ch];
+      else {
+        double total=0.0, den=0.0;
+        for(k=0;k<4;k++) {total+=v[k];den+=fabs(v[k]);}
+        if(ch==nch+1) den=v[nch-1];
+        value=den>0.0 ? fmin(1.0,fabs(total)/den) : NAN;
+      }
+      fprintf(fp," %18.10E\n",value);
+    }
+    else if (norder==0) scalar_density(numLPQ, fp, BN_AB, 0);
     else if (norder==1) vector_density(numLPQ, fp, BN_AB);
     else if (norder==2) tensor_density(numLPQ, fp, BN_AB);
 
