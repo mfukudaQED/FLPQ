@@ -1,6 +1,6 @@
 # Case P1/P2：電子運動エネルギー密度のPAO対寄与分解
 
-FLPQ v0.3.0公開候補。研究用のExperimental機能。通常の既定動作では無効。
+FLPQ v0.3.0。研究用のExperimental機能。通常の既定動作では無効。
 
 ## 目的
 

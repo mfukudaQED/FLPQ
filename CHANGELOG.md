@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.3.0 — release candidate (2026-12-05)
+## v0.3.0 (2026-12-05)
 
 - Optional M8-L/direct spline and Cartesian PAO derivative evaluation; legacy defaults retained.
 - Direct Plane grid with Vectors, ThreePoints, Normal and Miller geometry; legacy DAT only.

@@ -1,6 +1,6 @@
 # FLPQ
 
-## v0.3.0 release candidate — PAO and direct plane evaluation
+## v0.3.0 — PAO and direct plane evaluation
 
 The candidate adds optional high-order PAO spline evaluation (including M8-L), analytical Cartesian angular derivatives, explicit legacy cutoff-margin control, direct 2D plane evaluation with physical periodic images, and experimental PAO-pair kinetic-energy decomposition. The v0.2.1 output-quantity presets, default Legacy/Spherical volume behavior, and existing HDF5/DAT/Cube paths are retained. Plane mode currently writes legacy DAT only. The new evaluator supports s-f orbitals.
 
@@ -11,13 +11,13 @@ The candidate adds optional high-order PAO spline evaluation (including M8-L), a
 - [Plane mode: four geometry specifications](docs/PLANE_DIRECT_GUIDE.ja.md)
 - [Experimental kinetic-energy decomposition](docs/PAO_KINETIC_DECOMPOSITION.ja.md)
 - [Atomic examples with H and Na kinetic-energy density and stress figures](examples/atomic/README.md)
-- OpenMX-PAO-Resampler is the separate companion source package (local release candidate; public URL pending).
+- [OpenMX-PAO-Resampler](https://github.com/mfukudaQED/OpenMX-PAO-Resampler) v0.1.0 is the separate companion source package for PAO reconstruction and spline preparation.
 
 ### Atomic example: H (saved reference data)
 
 ![H atom kinetic energy density and largest stress eigenvalue](examples/atomic/figures/H_NM_fields.png)
 
-The signed 512 x 512 reference fields are from a previously completed OpenMX SCF and separate M8-L isolated-atom evaluator (not a new integrated FLPQ run). See the atomic example for Na, physical definitions, units, plotting recipe and source input. The candidate passed C syntax checks, existing selector tests and an HDF5=0 linked development build (Intel MPI/ICC, -O0). An optimized Intel MPI/ICC/MKL build with HDF5=1 also linked successfully; all shared libraries resolved. A four-rank fixed-DM hydrogen test (32³ volume and 32² direct plane) completed successfully; the four common fields agreed at all 1,024 matching points to DAT precision. HDF5/DAT and kinetic decomposition agreement are summarized in [Validation](docs/VALIDATION_V030.md).
+The signed 512 x 512 reference fields are from a previously completed OpenMX SCF and separate M8-L isolated-atom evaluator (not a new integrated FLPQ run). See the atomic example for Na, physical definitions, units, plotting recipe and source input. The release code passed C syntax checks, existing selector tests and an HDF5=0 linked development build (Intel MPI/ICC, -O0). An optimized Intel MPI/ICC/MKL build with HDF5=1 also linked successfully; all shared libraries resolved. A four-rank fixed-DM hydrogen test (32³ volume and 32² direct plane) completed successfully; the four common fields agreed at all 1,024 matching points to DAT precision. HDF5/DAT and kinetic decomposition agreement are summarized in [Validation](docs/VALIDATION_V030.md).
 
 FLPQ calculates local physical quantities from density matrices obtained by
 density-functional theory (DFT) calculations using
@@ -256,7 +256,7 @@ test used an SCF criterion of 1e-7, and grid refinement from
 spatial derivatives remain sensitive to finite grid resolution.
 
 Historical site-specific Slurm scripts and large OpenMX fixture data
-are **not included** in the public release candidate. The portable
+are **not included** in the release. The portable
 test scripts require your own compatible fixtures. Additional HDF5
 regressions are described in [Testing](docs/TESTING.md).
 
@@ -292,4 +292,4 @@ The University of Tokyo).
 For questions and reproducible issue reports, use the
 [FLPQ GitHub issue tracker](https://github.com/mfukudaQED/FLPQ/issues).
 The previous README included a personal email address; it is
-deliberately not reproduced in this public release candidate.
+deliberately not reproduced in this release.

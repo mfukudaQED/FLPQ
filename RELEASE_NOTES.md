@@ -1,6 +1,6 @@
-# FLPQ v0.3.0-rc1 — local release candidate
+# FLPQ v0.3.0 — PAO reconstruction and direct plane evaluation
 
-Based on v0.2.1. This candidate adds optional high-order radial PAO spline evaluation (M8-L), analytic Cartesian angular derivatives, legacy radial cutoff-margin control, direct arbitrary-plane evaluation, and experimental kinetic-energy density decomposition by PAO pair and radial orbital. The v0.2.1 physical-quantity presets, legacy defaults and existing volume output formats are retained.
+Based on v0.2.1. This release adds optional high-order radial PAO spline evaluation (M8-L), analytic Cartesian angular derivatives, legacy radial cutoff-margin control, direct arbitrary-plane evaluation, and experimental kinetic-energy density decomposition by PAO pair and radial orbital. The v0.2.1 physical-quantity presets, legacy defaults and existing volume output formats are retained.
 
 ## Users
 
@@ -20,8 +20,8 @@ Based on v0.2.1. This candidate adds optional high-order radial PAO spline evalu
 
 The optimized HDF5-enabled candidate completed a 4 MPI × 1 OpenMP hydrogen test without new SCF. Volume (32³) and direct plane (32²) agree for density, kinetic density, stress and stress eigensystem at all 1,024 common points to DAT precision. Maximum HDF5/DAT difference is 5.00e-10 across the tested fields and eigenvectors. Kinetic DM and orbital partition residuals are 1.70e-10 and 1.60e-10 a.u. respectively. The actual direct-plane DAT plotting workflow also succeeded. See [Validation](docs/VALIDATION_V030.md) and the atomic examples. This is a minimal nonmagnetic, single-atom test, not a new validation of every material, spin mode or geometry.
 
-## Before publication
+## Release scope
 
-The minimal integrated test is complete. Final publication and stable tagging remain subject to maintainer approval and rights confirmation.
+The minimal integrated test is complete. The release uses the tested calculation source unchanged. The maintainer has confirmed the rights to distribute the included additional source and atomic figures.
 
-The parent GNU GPL version 3 license text and original source notices are retained. The included citation metadata uses existing FLPQ attribution. No DOI is claimed. PAO/VPS, raw SCF outputs, generated PAO tables, HPC fixtures and binaries are excluded. Publication requires the maintainer's approval.
+The parent GNU GPL version 3 license text and original source notices are retained. The included citation metadata uses existing FLPQ attribution. No DOI is claimed. PAO/VPS, raw SCF outputs, generated PAO tables, HPC fixtures and binaries are excluded.
