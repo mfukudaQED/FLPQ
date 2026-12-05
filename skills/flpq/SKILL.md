@@ -210,6 +210,12 @@ See ../../examples/atomic/README.md for H and Na SCF inputs, direct plane inputs
 
 prepare_resampled_spline.py accepts required --resampler-root, --original, --resampled, --basis, --output-dir; optional --species 0, --margin 0.10, --intervals 120, --smooth 1e-14, -h/--help. The fit parameters must match the resampling run; the helper reuses the continuous original polynomial and anchors to the new PAO.
 
-plot_atomic_fields.py accepts INPUT (atomic database HDF5), --element (required), --plane xy/yz/zx (xy), --subtitle (Archived atomic field data), --output (required .png or .svg), -h/--help. The archived HDF5 uses a different schema from ordinary FLPQ output. See the atomic README for both workflows.
+plot_atomic_fields.py accepts INPUT (atomic database HDF5 file or FLPQ LPQ directory), --format atomic-hdf5/flpq-dat (atomic-hdf5), --element (required), --plane xy/yz/zx (xy), --subtitle (automatic input-specific label if omitted), --output (required .png or .svg), -h/--help. The flpq-dat mode requires a single atom, square axis-aligned direct plane with equal centered coordinate axes, header.cube and both kinetic_energy_density/stress_diag DAT files. See the atomic README. The archived HDF5 is not the ordinary FLPQ per-quantity schema.
+
+## Legacy optional utility
+
+`python3 tools/data_LPQ.py HEADER_CUBE FIRST_DAT SECOND_DAT` uses three positional filenames and writes data.frmsf in the current directory, overwriting an existing file. It uses the first scalar column of each matching grid. This historical script has no supported options or help parser; use a fresh directory. It is not required for normal FLPQ or HDF5 conversion.
 
 ## Release candidate status
+
+The candidate passed C syntax checks, selector tests, the HDF5=0 development link (-O0), and the optimized Intel MPI/ICC/MKL HDF5=1 build with all shared-library dependencies resolved. Independent H PAO resampling and matching-spline preparation passed. Direct atomic DAT plotting passed a synthetic format-only smoke test; integrated MPI numerical results have not yet been verified. A fixed-DM volume/plane test is prepared but not submitted. Do not represent reference images or build success as integrated physical validation.

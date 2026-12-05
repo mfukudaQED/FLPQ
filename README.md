@@ -17,7 +17,7 @@ The candidate adds optional high-order PAO spline evaluation (including M8-L), a
 
 ![H atom kinetic energy density and largest stress eigenvalue](examples/atomic/figures/H_NM_fields.png)
 
-The signed 512 x 512 reference fields are from a previously completed OpenMX SCF and separate M8-L isolated-atom evaluator (not a new integrated FLPQ run). See the atomic example for Na, physical definitions, units, plotting recipe and source input. The candidate passed C syntax checks, existing selector tests and an HDF5=0 linked development build (Intel MPI/ICC, -O0). HDF5-enabled linking, optimized build and integrated MPI regression remain to be verified.
+The signed 512 x 512 reference fields are from a previously completed OpenMX SCF and separate M8-L isolated-atom evaluator (not a new integrated FLPQ run). See the atomic example for Na, physical definitions, units, plotting recipe and source input. The candidate passed C syntax checks, existing selector tests and an HDF5=0 linked development build (Intel MPI/ICC, -O0). An optimized Intel MPI/ICC/MKL build with HDF5=1 also linked successfully; all shared libraries resolved. Integrated MPI numerical regression remains pending.
 
 FLPQ calculates local physical quantities from density matrices obtained by
 density-functional theory (DFT) calculations using
@@ -274,6 +274,10 @@ This release retains the established atom-owned MPI evaluation.
 Experimental asynchronous output prefetching, LPT atom redistribution,
 and atom-pair/orbital/grid MPI task scheduling are not included because
 they did not demonstrate a reliable end-to-end speedup on the tested cases.
+
+## Citation
+
+See [CITATION.cff](CITATION.cff) for software citation metadata. No DOI has been assigned here. Cite the OpenMX method and any relevant physical-quantity literature separately.
 
 ## License
 

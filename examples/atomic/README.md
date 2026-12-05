@@ -71,4 +71,13 @@ python3 "$FLPQ_ROOT/examples/atomic/plot_atomic_fields.py" /path/to/H/NM.h5 \
   --output H_fields.png
 ```
 
-Plotting options: positional input HDF5, required --element, --plane xy/yz/zx (default xy), --subtitle (default Archived atomic field data), required --output (.png/.svg), -h/--help. Matching-spline example options: --resampler-root, --original, --resampled, --basis, --output-dir (all required), --species (0), --margin (0.10), --intervals (120), --smooth (1e-14), -h/--help. Use exactly the same reconstruction parameters as the resampling run.
+To plot the actual FLPQ atomic example output after the calculation, run:
+
+```bash
+python3 "$FLPQ_ROOT/examples/atomic/plot_atomic_fields.py" ./LPQ \
+  --format flpq-dat --element H --plane xy --output H_flpq_fields.png
+```
+
+This reads header.cube and the two DAT files. The first three stress_diag values after coordinates are eigenvalues, so the maximum is taken without relying on eigenvalue ordering. The helper supports a single atom, a square axis-aligned direct plane with equal centered coordinate axes, and no interpolation. The parser and plotting were checked on a synthetic format-only fixture; the new FLPQ calculation is not yet run.
+
+Plotting options: positional INPUT (atomic HDF5 or LPQ directory), --format atomic-hdf5/flpq-dat (default atomic-hdf5), required --element, --plane xy/yz/zx (default xy), --subtitle (automatic format-specific default), required --output (.png/.svg), -h/--help. Matching-spline example options: --resampler-root, --original, --resampled, --basis, --output-dir (all required), --species (0), --margin (0.10), --intervals (120), --smooth (1e-14), -h/--help. Use exactly the same reconstruction parameters as the resampling run.

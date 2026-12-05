@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plot signed atomic kinetic-energy and largest-stress fields from archived HDF5."""
+"""Plot atomic kinetic-energy and largest-stress fields from HDF5 or FLPQ DAT."""
 import argparse
 from pathlib import Path
 
@@ -123,21 +123,60 @@ def render(axis, kinetic, stress_eigenvalues, element, plane, subtitle, output):
     surface.finish()
 
 
+def read_flpq_plane(path, plane):
+    """Read one centered, square, axis-aligned atomic FLPQ DAT plane."""
+    with (path / "header.cube").open() as stream:
+        next(stream)
+        next(stream)
+        row = next(stream).split()
+        if int(row[0]) != 1:
+            raise ValueError("Expected a single atom in header.cube")
+        origin = np.array(row[1:4], dtype=float)
+        rows = [next(stream).split() for _ in range(3)]
+        shape = tuple(int(row[0]) for row in rows)
+        steps = np.array([row[1:4] for row in rows], dtype=float)
+        center = np.array(next(stream).split()[2:5], dtype=float)
+    i, j = ("xyz".index(c) for c in plane)
+    if shape[0] != shape[1] or shape[0] < 2 or shape[2] != 1:
+        raise ValueError("Expected a square direct plane grid")
+    u, v = steps[:2]
+    if (u[i] <= 0 or v[j] <= 0 or
+            not np.allclose(u, np.eye(3)[i]*u[i], atol=1e-6) or
+            not np.allclose(v, np.eye(3)[j]*v[j], atol=1e-6)):
+        raise ValueError("Plane axes must match the requested positive Cartesian directions")
+    axis = origin[i] - center[i] + np.arange(shape[0])*u[i]
+    other = origin[j] - center[j] + np.arange(shape[1])*v[j]
+    if not np.allclose(axis, other, atol=1e-5):
+        raise ValueError("Expected equal coordinate ranges about the nucleus")
+    t = np.loadtxt(str(path / "LPQ.kinetic_energy_density.dat"))
+    s = np.loadtxt(str(path / "LPQ.stress_diag.dat"))
+    n = shape[0]*shape[1]
+    if t.shape != (n, 4) or s.shape != (n, 15) or not np.array_equal(t[:, :3], s[:, :3]):
+        raise ValueError("Mismatched FLPQ DAT grid or columns")
+    return axis, t[:, 3].reshape(shape[:2]), s[:, 3:6].reshape(shape[:2]+(3,))
+
+
 def main():
-    """Read a saved atomic database field file and render the requested plane."""
+    """Read atomic fields and render the requested plane."""
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("input",type=Path,help="Atomic database field HDF5, not FLPQ per-field HDF5")
+    p.add_argument("input",type=Path,help="Atomic database HDF5 file or FLPQ LPQ output directory")
+    p.add_argument("--format", choices=("atomic-hdf5", "flpq-dat"), default="atomic-hdf5")
     p.add_argument("--element",required=True)
     p.add_argument("--plane",choices=("xy","yz","zx"),default="xy")
-    p.add_argument("--subtitle",default="Archived atomic field data")
+    p.add_argument("--subtitle",default=None,help="Figure subtitle; default describes the input format")
     p.add_argument("--output",type=Path,required=True)
     a=p.parse_args()
-    import h5py
-    with h5py.File(str(a.input),"r") as f:
-        axis=f["axis_bohr"][:]
-        kinetic=f[a.plane+"/kinetic_energy_density"][:]
-        eig=f[a.plane+"/stress_eigenvalues"][:]
-    render(axis,kinetic,eig,a.element,a.plane,a.subtitle,a.output)
+    if a.format == "flpq-dat":
+        axis, kinetic, eig = read_flpq_plane(a.input, a.plane)
+        subtitle = a.subtitle or "FLPQ direct plane data"
+    else:
+        import h5py
+        with h5py.File(str(a.input),"r") as f:
+            axis=f["axis_bohr"][:]
+            kinetic=f[a.plane+"/kinetic_energy_density"][:]
+            eig=f[a.plane+"/stress_eigenvalues"][:]
+        subtitle = a.subtitle or "Archived atomic field data"
+    render(axis,kinetic,eig,a.element,a.plane,subtitle,a.output)
 
 
 if __name__=="__main__":

@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite this version."
+title: "FLPQ"
+type: software
+version: 0.3.0-rc1
+authors:
+  - family-names: Fukuda
+    given-names: Masahiro
+repository-code: "https://github.com/mfukudaQED/FLPQ"

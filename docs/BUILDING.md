@@ -65,3 +65,7 @@ This release candidate was validated previously with Intel MPI/MKL on an
 HPC cluster using precomputed methane and Cr2 fixtures. This does **not**
 establish portability to all GCC/OpenMPI or vendor BLAS configurations.
 A full compile and regression test is required on each new build platform.
+
+## v0.3.0 candidate build evidence
+
+On the existing Intel MPI/ICC/MKL environment, `make -B -j2 HDF5=1` using the supplied optimized flags completed successfully, with HDF5 and all other shared libraries resolved. HDF5=0 was previously linked at -O0. The new integrated numerical MPI test has been prepared but not executed; older methane/Cr2 tests describe the baseline rather than the new candidate.

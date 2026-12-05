@@ -7,7 +7,7 @@
 - Experimental nonmagnetic single-species PAO-pair and radial-orbital kinetic-energy decomposition.
 - PAO evaluation bug fixes and retention of v0.2.1 output quantity presets.
 - Complete input/CLI skill and H/Na archived-field examples with reproducible inputs and plotting tools.
-- C syntax checks, selector tests and HDF5=0 linked development build passed. Independent H resampling and matching-spline preparation passed. HDF5-enabled linking, optimized build and integrated MPI regression remain pending.
+- C syntax checks, selector tests and HDF5=0 linked development build passed. Independent H resampling and matching-spline preparation passed. Optimized HDF5=1 build and shared-library resolution passed. Added direct atomic DAT plotting, tested with a synthetic format fixture only. Integrated MPI regression remains pending.
 
 ## v0.2.1 — 2026-10-24
 
